@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>相談相手のプロフィール｜鶴丸本舗</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container narrow" id="profile"></main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const e = findExpert(param("id"));
+    const root = document.getElementById("profile");
+    const draft = getDraft();
+    const hasDraft = draft && draft.animalKind && (draft.detail || "").trim();
+
+    if (!e) {
+      root.innerHTML = `<div class="empty" style="padding-top:60px">相談相手が見つかりませんでした。<br><a href="consult.html">相談をはじめる</a></div>`;
+    } else {
+      const t = EXPERT_TYPES[e.type];
+      const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+      root.innerHTML = `
+        <div class="page-head">
+          <a class="small" href="${hasDraft ? "consult.html" : "index.html"}" onclick="if(history.length>1){history.back();return false;}">← 戻る</a>
+        </div>
+        <div class="card">
+          <div class="profile-head">
+            <div class="avatar avatar-lg">${t.emoji}</div>
+            <div>
+              <div class="muted small">${esc(expertSubLabel(e))}</div>
+              <h1>${esc(e.name)}</h1>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${verifiedBadge(e)}${nameBadge(e)}${scopeBadge(e)}</div>
+            </div>
+          </div>
+          ${e.nameType === "real" ? `<p class="muted small" style="margin:12px 0 0">獣医師は本名と所属で登録しています。</p>` : ""}
+          ${e.nameType === "nickname" ? `<p class="muted small" style="margin:12px 0 0">飼育経験者（アマチュア）は、カタカナのニックネームで登録しています。</p>` : ""}
+          <p style="margin-top:16px">${esc(e.intro)}</p>
+          <table class="info-table">
+            <tr><th>得意な動物</th><td>${e.animals.map(a => `<span class="tag">${esc(kindName(a))}</span>`).join("")}</td></tr>
+            <tr><th>得意分野</th><td>${e.topics.filter(x => x !== "other").map(x => `<span class="tag">${esc(topicName(x))}</span>`).join("")}</td></tr>
+            <tr><th>経験年数</th><td>${e.years}年</td></tr>
+            <tr><th>対応時間</th><td>${esc(e.hours)}</td></tr>
+            <tr><th>返信の目安</th><td>${esc(e.reply)}</td></tr>
+            <tr><th>資格・登録</th><td>${esc(e.credential)}<br>${verifiedBadge(e)}</td></tr>
+          </table>
+        </div>
+
+        <section class="section" style="padding-top:24px">
+          <div class="can-cannot">
+            <div class="card">
+              <h3>✅ 相談できること</h3>
+              <ul>${t.can.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+            </div>
+            <div class="card">
+              <h3>⚠️ 対応できないこと</h3>
+              <ul>${e.cannot.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+            </div>
+          </div>
+          ${e.type !== "vet" ? `<div class="notice notice-info" style="margin-top:12px">この相談相手は獣医師ではありません。病気の診断や治療の判断は行いません。体調が心配なときは、動物病院を受診してください。</div>` : ""}
+        </section>
+
+        <section class="section" style="padding-top:24px">
+          <h2 style="font-size:1.1rem">相談した人の声</h2>
+          <div class="card">
+            ${e.voices.map(v => `<div class="voice"><div class="stars">${stars(v.stars)}</div>${esc(v.text)}</div>`).join("")}
+            <p class="muted small" style="margin:0">※ プロトタイプ用の架空の声です</p>
+          </div>
+        </section>
+
+        <section class="section" style="padding-top:24px">
+          ${hasDraft && draft.urgent && draft.urgent.length && e.type !== "vet" ? `
+            <div class="notice notice-danger" style="margin-bottom:10px">体調に気になる様子があると回答されています。獣医師への相談、または動物病院の受診もあわせて検討してください。</div>` : ""}
+          ${hasDraft ? `
+            <div class="summary-box"><dl>
+              <dt>動物</dt><dd>${esc(kindName(draft.animalKind))}${draft.species ? `（${esc(draft.species)}）` : ""}</dd>
+              <dt>相談内容</dt><dd>${draft.topics.map(topicName).join("、")}</dd>
+            </dl></div>` : ""}
+        </section>
+        <div class="sticky-cta">
+          <button class="btn btn-primary btn-lg btn-block" id="start-btn" type="button">この人に相談する</button>
+        </div>`;
+
+      document.getElementById("start-btn").addEventListener("click", () => {
+        if (!hasDraft) {
+          location.href = "consult.html";
+          return;
+        }
+        const at = nowIso();
+        const messages = [];
+        if (e.type !== "vet") {
+          messages.push({ from: "system", text: "この相談相手は飼育についての相談に対応します。病気の診断・治療は行いません。", at });
+        }
+        if (draft.urgent.length) {
+          messages.push({ from: "system", kind: "warn", text: "体調に気になる様子があります。症状が重い場合は、返信を待たずに動物病院を受診してください。", at });
+        }
+        const other = draft.urgent.includes(URGENT_OTHER) && (draft.urgentOther || "").trim();
+        messages.push({ from: "me", text: draft.detail.trim() + (other ? `\n\n（体調で気になること：${other}）` : ""), at });
+        if (draft.photo) messages.push({ from: "me", photo: true, text: "", at });
+
+        const c = {
+          id: "c-" + Date.now(), expertId: e.id, createdAt: at,
+          animalGroup: draft.animalGroup, animalKind: draft.animalKind, species: draft.species, years: draft.years,
+          topics: draft.topics, detail: draft.detail.trim(), urgent: draft.urgent,
+          status: "open", resolution: "", rating: 0, comment: "", messages,
+        };
+        const h = getHistory();
+        h.push(c);
+        saveHistory(h);
+        setDraft(null);
+        location.href = "chat.html?c=" + encodeURIComponent(c.id);
+      });
+      if (!hasDraft) document.getElementById("start-btn").textContent = "相談内容を入力して相談する";
+    }
+  </script>
+</body>
+</html>

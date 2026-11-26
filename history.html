@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>相談履歴｜鶴丸本舗</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container narrow">
+    <div class="page-head">
+      <h1>相談履歴</h1>
+      <p class="muted small">これまでの相談と、その結果を確認できます。</p>
+    </div>
+    <div class="filter-bar" id="filters"></div>
+    <div class="history-list" id="list"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:24px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="consult.html">新しく相談する</a>
+      <button class="btn btn-ghost small" id="reset-btn" type="button">デモのデータを初期状態に戻す</button>
+    </div>
+    <div class="notice notice-soft" id="reset-confirm" hidden style="margin-top:12px">
+      <p>相談履歴と入力途中の内容を、最初の状態に戻します。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-danger" id="reset-yes" type="button">初期状態に戻す</button>
+        <button class="btn btn-ghost" id="reset-no" type="button">やめる</button>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let filter = "all";
+    const FILTERS = [["all", "すべて"], ["open", "相談中"], ["closed", "終了"]];
+
+    function render() {
+      $("filters").innerHTML = FILTERS.map(([k, n]) =>
+        `<button type="button" class="filter-pill ${filter === k ? "active" : ""}" data-f="${k}">${n}</button>`).join("");
+
+      const items = getHistory()
+        .filter(c => filter === "all" || (filter === "open" ? c.status === "open" : c.status !== "open"))
+        .slice()
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+      $("list").innerHTML = items.length ? items.map(c => {
+        const e = findExpert(c.expertId);
+        const t = e ? EXPERT_TYPES[e.type] : { emoji: "？", name: "" };
+        const last = [...c.messages].reverse().find(m => m.from !== "system");
+        const preview = last ? (last.photo ? "📷 写真" : (last.from === "them" ? "相手：" : "あなた：") + last.text) : "";
+        return `
+          <a class="card history-item" href="chat.html?c=${encodeURIComponent(c.id)}">
+            <div class="avatar">${t.emoji}</div>
+            <div class="body">
+              <div class="meta">${formatDate(c.createdAt)}・${esc(kindName(c.animalKind))}${c.species ? `（${esc(c.species)}）` : ""}</div>
+              <h3>${statusBadge(c.status)} ${esc(e ? e.name : "不明な相談相手")}</h3>
+              <div class="preview">${esc(preview)}</div>
+            </div>
+          </a>`;
+      }).join("") : `<div class="empty">該当する相談はありません。</div>`;
+    }
+
+    $("filters").addEventListener("click", ev => {
+      const b = ev.target.closest(".filter-pill"); if (!b) return;
+      filter = b.dataset.f; render();
+    });
+    // 公開版では confirm() が使えないため、ページ内で確認する
+    $("reset-btn").addEventListener("click", () => { $("reset-confirm").hidden = false; });
+    $("reset-no").addEventListener("click", () => { $("reset-confirm").hidden = true; });
+    $("reset-yes").addEventListener("click", () => {
+      saveHistory(JSON.parse(JSON.stringify(SEED_HISTORY)));
+      setDraft(null);
+      $("reset-confirm").hidden = true;
+      filter = "all";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

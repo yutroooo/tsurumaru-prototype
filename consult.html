@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>相談をはじめる｜鶴丸本舗</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container narrow">
+    <div class="page-head">
+      <h1>相談をはじめる</h1>
+      <ol class="stepper" id="stepper">
+        <li>動物</li><li>相談内容</li><li>体調チェック</li><li>相談相手</li>
+      </ol>
+    </div>
+
+    <!-- STEP 1 -->
+    <section class="step-panel" data-step="1">
+      <h2>どの動物について相談しますか？</h2>
+      <div class="field">
+        <span class="field-label">分類</span>
+        <div class="choice-grid" id="group-choices"></div>
+      </div>
+      <div class="field" id="kind-field" hidden>
+        <span class="field-label">種類</span>
+        <div class="choice-grid" id="kind-choices"></div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="species">種名・モルフ・品種<span class="opt">任意</span></label>
+        <input type="text" id="species" placeholder="例：レオパードゲッコー（ハイイエロー）">
+      </div>
+      <div class="field">
+        <label class="field-label" for="years">この子を飼っている期間<span class="opt">任意</span></label>
+        <select id="years">
+          <option value="">選択してください</option>
+          <option>1か月未満</option><option>1〜6か月</option><option>6か月〜1年</option>
+          <option>1〜3年</option><option>3年以上</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step-panel" data-step="2" hidden>
+      <h2>どんなことを相談したいですか？</h2>
+      <div class="notice notice-soft" style="margin-bottom:18px">🌱 初歩的なことでも大丈夫です。思いつくまま書いてください。</div>
+      <div class="field">
+        <span class="field-label">相談のカテゴリ<span class="opt">複数選択できます</span></span>
+        <div class="choice-grid" id="topic-choices"></div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="detail">相談したいこと</label>
+        <textarea id="detail" placeholder="例：迎えて2週間のヤモリが、脱皮の皮が指に残っています。湿度は50%くらいです。どうしたらいいでしょうか？"></textarea>
+      </div>
+      <div class="field">
+        <span class="field-label">写真<span class="opt">任意</span></span>
+        <div class="photo-drop" id="photo-drop" role="button" tabindex="0">📷 タップして写真を添付（デモでは実際には送信されません）</div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="step-panel" data-step="3" hidden>
+      <h2>いまの様子を確認させてください</h2>
+      <p class="muted small">当てはまるものがあれば選んでください。なければ、そのまま下のボタンを押してください。</p>
+      <div class="choice-list danger" id="urgent-choices"></div>
+      <div class="field" id="urgent-other-field" hidden style="margin-top:12px">
+        <label class="field-label" for="urgent-other">どんな様子か教えてください<span class="opt">任意</span></label>
+        <textarea id="urgent-other" style="min-height:80px" placeholder="例：片目だけずっと閉じている、ケージの隅から出てこない"></textarea>
+      </div>
+      <div id="urgent-result" style="margin-top:18px"></div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="step-panel" data-step="4" hidden>
+      <h2>相談相手を選んでください</h2>
+      <div class="summary-box" id="summary"></div>
+      <div id="urgent-banner"></div>
+      <div class="filter-bar" id="filters"></div>
+      <div class="grid" id="expert-list"></div>
+    </section>
+
+    <div class="flow-actions">
+      <button class="btn btn-ghost" id="back-btn" type="button">← 戻る</button>
+      <button class="btn btn-primary" id="next-btn" type="button">次へ</button>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const state = Object.assign({
+      animalGroup: "", animalKind: "", species: "", years: "",
+      topics: [], detail: "", photo: false, urgent: [], urgentOther: "",
+    }, getDraft() || {});
+    let step = 1;
+    let typeFilter = "all";
+
+    const $ = id => document.getElementById(id);
+
+    function choiceButton({ value, label, emoji, note, selected, list }) {
+      return `<button type="button" class="choice ${selected ? "selected" : ""}" data-value="${esc(value)}">
+        ${list ? `<span class="check">${selected ? "✓" : ""}</span>` : ""}
+        ${emoji ? `<span class="emoji">${emoji}</span>` : ""}
+        <span>${esc(label)}</span>
+        ${note ? `<small>${esc(note)}</small>` : ""}
+      </button>`;
+    }
+
+    function renderGroups() {
+      $("group-choices").innerHTML = ANIMAL_GROUPS.map(g =>
+        choiceButton({ value: g.id, label: g.name, emoji: g.emoji, selected: state.animalGroup === g.id })).join("");
+      const g = ANIMAL_GROUPS.find(g => g.id === state.animalGroup);
+      $("kind-field").hidden = !g;
+      if (g) {
+        $("kind-choices").innerHTML = g.kinds.map(k =>
+          choiceButton({ value: k.id, label: k.name, emoji: k.emoji, selected: state.animalKind === k.id })).join("");
+      }
+    }
+
+    function renderTopics() {
+      $("topic-choices").innerHTML = TOPICS.map(t =>
+        choiceButton({ value: t.id, label: t.name, note: t.note, selected: state.topics.includes(t.id) })).join("");
+    }
+
+    function renderUrgent() {
+      $("urgent-choices").innerHTML = [...URGENT_CHECKS, URGENT_OTHER].map(u =>
+        choiceButton({ value: u, label: u, list: true, selected: state.urgent.includes(u) })).join("");
+      $("urgent-other-field").hidden = !state.urgent.includes(URGENT_OTHER);
+      $("urgent-result").innerHTML = state.urgent.length ? `
+        <div class="notice notice-danger">
+          <strong>早めに動物病院の受診をおすすめします。</strong><br>
+          当てはまる様子がありました。オンラインの相談だけで様子を見るのではなく、エキゾチックアニマルを診られる動物病院への受診を検討してください。
+          <ul style="margin:8px 0 0;padding-left:1.2em">
+            <li>受診前に、病院へ電話して「この動物を診てもらえるか」を確認しましょう</li>
+            <li>ケージの温度・湿度、エサの記録、便の写真があると診察の役に立ちます</li>
+          </ul>
+          <p style="margin:8px 0 0">次の画面では、獣医師の相談相手を優先して表示します。</p>
+        </div>` : "";
+    }
+
+    function scoreExpert(e) {
+      let s = 0;
+      if (e.animals.includes(state.animalKind)) s += 10;
+      s += state.topics.filter(t => e.topics.includes(t)).length * 2;
+      if (state.urgent.length && e.type === "vet") s += 100;
+      if (e.verified) s += 1;
+      return s;
+    }
+
+    function renderExperts() {
+      const f = findKind(state.animalKind);
+      $("summary").innerHTML = `<dl>
+        <dt>動物</dt><dd>${f ? `${f.group.name}／${f.kind.name}` : ""}${state.species ? `（${esc(state.species)}）` : ""}</dd>
+        <dt>相談内容</dt><dd>${state.topics.map(topicName).join("、") || "未選択"}</dd>
+        ${state.urgent.length ? `<dt>体調</dt><dd>気になる様子あり（${state.urgent.length}件）</dd>` : ""}
+      </dl>`;
+
+      $("urgent-banner").innerHTML = state.urgent.length ? `
+        <div class="notice notice-danger" style="margin-bottom:14px">
+          体調に気になる様子があるため、<strong>獣医師</strong>を先頭に表示しています。症状が重い場合は、相談を待たずに動物病院を受診してください。
+        </div>` : "";
+
+      const types = [["all", "すべて"], ...Object.entries(EXPERT_TYPES).map(([k, t]) => [k, t.name])];
+      $("filters").innerHTML = types.map(([k, n]) =>
+        `<button type="button" class="filter-pill ${typeFilter === k ? "active" : ""}" data-type="${k}">${n}</button>`).join("");
+
+      const forKind = EXPERTS.filter(e => e.animals.includes(state.animalKind));
+      // 体調が心配なのにこの動物を診る獣医師がいない場合は、ほかの獣医師も表示する
+      if (state.urgent.length && !forKind.some(e => e.type === "vet")) {
+        forKind.push(...EXPERTS.filter(e => e.type === "vet"));
+      }
+      let list = (forKind.length ? forKind : EXPERTS)
+        .filter(e => typeFilter === "all" || e.type === typeFilter)
+        .sort((a, b) => scoreExpert(b) - scoreExpert(a));
+
+      const kind = kindName(state.animalKind);
+      $("expert-list").innerHTML = list.length ? list.map(e => {
+        const hits = state.topics.filter(t => e.topics.includes(t)).map(topicName);
+        const parts = [];
+        if (e.animals.includes(state.animalKind)) parts.push(`${kind}に対応`);
+        if (hits.length) parts.push(`「${hits.join("・")}」が得意`);
+        return expertCard(e, { match: parts.join("／") });
+      }).join("") : `<div class="empty">条件に合う相談相手がいません。絞り込みを「すべて」に戻してください。</div>`;
+      if (!forKind.length) {
+        $("expert-list").insertAdjacentHTML("afterbegin", `<div class="notice notice-soft">この動物に対応する相談相手がまだいないため、すべての相談相手を表示しています。</div>`);
+      }
+    }
+
+    function canProceed() {
+      if (step === 1) return !!state.animalKind;
+      if (step === 2) return state.topics.length > 0 && state.detail.trim().length > 0;
+      return true;
+    }
+
+    function render() {
+      document.querySelectorAll(".step-panel").forEach(p => p.hidden = Number(p.dataset.step) !== step);
+      document.querySelectorAll("#stepper li").forEach((li, i) => {
+        li.className = i + 1 < step ? "done" : i + 1 === step ? "active" : "";
+      });
+      if (step === 1) renderGroups();
+      if (step === 2) renderTopics();
+      if (step === 3) renderUrgent();
+      if (step === 4) renderExperts();
+      $("back-btn").style.visibility = step === 1 ? "hidden" : "visible";
+      $("next-btn").hidden = step === 4;
+      $("next-btn").disabled = !canProceed();
+      $("next-btn").textContent = step === 3 ? (state.urgent.length ? "獣医師を中心に相談相手を見る" : "相談相手を見る") : "次へ";
+      setDraft(state);
+    }
+
+    // 入力欄の初期値
+    $("species").value = state.species;
+    $("years").value = state.years;
+    $("detail").value = state.detail;
+    $("urgent-other").value = state.urgentOther || "";
+    if (state.photo) { $("photo-drop").classList.add("has-file"); $("photo-drop").textContent = "📷 写真が1枚添付されています（タップで外す）"; }
+
+    $("group-choices").addEventListener("click", ev => {
+      const b = ev.target.closest(".choice"); if (!b) return;
+      if (state.animalGroup !== b.dataset.value) { state.animalGroup = b.dataset.value; state.animalKind = ""; }
+      render();
+    });
+    $("kind-choices").addEventListener("click", ev => {
+      const b = ev.target.closest(".choice"); if (!b) return;
+      state.animalKind = b.dataset.value; render();
+    });
+    $("topic-choices").addEventListener("click", ev => {
+      const b = ev.target.closest(".choice"); if (!b) return;
+      const v = b.dataset.value;
+      state.topics = state.topics.includes(v) ? state.topics.filter(x => x !== v) : [...state.topics, v];
+      render();
+    });
+    $("urgent-choices").addEventListener("click", ev => {
+      const b = ev.target.closest(".choice"); if (!b) return;
+      const v = b.dataset.value;
+      state.urgent = state.urgent.includes(v) ? state.urgent.filter(x => x !== v) : [...state.urgent, v];
+      render();
+    });
+    $("filters").addEventListener("click", ev => {
+      const b = ev.target.closest(".filter-pill"); if (!b) return;
+      typeFilter = b.dataset.type; renderExperts();
+    });
+    $("species").addEventListener("input", e => { state.species = e.target.value; setDraft(state); });
+    $("years").addEventListener("change", e => { state.years = e.target.value; setDraft(state); });
+    $("urgent-other").addEventListener("input", e => { state.urgentOther = e.target.value; setDraft(state); });
+    $("detail").addEventListener("input", e => { state.detail = e.target.value; $("next-btn").disabled = !canProceed(); setDraft(state); });
+    $("photo-drop").addEventListener("click", () => {
+      state.photo = !state.photo;
+      $("photo-drop").classList.toggle("has-file", state.photo);
+      $("photo-drop").textContent = state.photo ? "📷 写真が1枚添付されています（タップで外す）" : "📷 タップして写真を添付（デモでは実際には送信されません）";
+      setDraft(state);
+    });
+
+    $("next-btn").addEventListener("click", () => { if (canProceed() && step < 4) { step++; render(); scrollTo(0, 0); } });
+    $("back-btn").addEventListener("click", () => { if (step > 1) { step--; render(); scrollTo(0, 0); } });
+
+    render();
+  </script>
+</body>
+</html>

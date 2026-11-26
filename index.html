@@ -1,0 +1,480 @@
+<!doctype html>
+<!-- ClaudeのURLで公開すると外枠（head/body）が自動で付くため、このページだけ外枠なしで書いている。doctype は GitHub Pages で標準モードにするために付けている（Claude版では無視される）。トップだけ専用スタイルを内包し、他ページの css/style.css には影響させない -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鶴丸本舗</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  /* 飼育ケージに貼る「飼育カード」を主役に、周りは罫と文字だけで静かに組む。モバイル1カラム → 広い画面でヒーローのみ2カラム */
+  :root {
+    --moss: #E9EFE2;      /* 若苔：地 */
+    --ink: #1E3A2C;       /* 深緑：文字・主ボタン */
+    --lichen: #7F9C80;    /* 水苔：装飾の罫だけ（文字には使わない） */
+    --sub: #4A6150;       /* 苔墨：補足の文字・入力の下線 */
+    --tag: #FBFCF6;       /* 札：飼育カードの紙 */
+    --scale: #DDA93A;     /* 鱗黄：カードのテープと「運営確認済み」の印だけ */
+    --alarm: #B83A28;     /* 体温計：入力エラーと受診の案内だけ */
+    --on-ink: #FBFCF6;
+    --tape-alpha: .55;
+    --shadow-sm: 0 1px 3px 0 rgb(20 40 28 / .1), 0 1px 2px -1px rgb(20 40 28 / .1);
+    --shadow-md: 0 4px 6px -1px rgb(20 40 28 / .1), 0 2px 4px -2px rgb(20 40 28 / .1);
+
+    --font-display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+
+    --step--1: .875rem;
+    --step-0: 1rem;
+    --step-1: 1.125rem;
+    --step-2: 1.5rem;
+    --step-3: clamp(1.625rem, 1.1rem + 2.2vw, 2.375rem);
+
+    --z-header: 10;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --moss: #141C17; --ink: #E2EADF; --lichen: #44584A; --sub: #A9BBAA; --tag: #1D2721;
+      --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45;
+      --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .35), 0 1px 2px -1px rgb(0 0 0 / .35);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / .35), 0 2px 4px -2px rgb(0 0 0 / .35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --moss: #141C17; --ink: #E2EADF; --lichen: #44584A; --sub: #A9BBAA; --tag: #1D2721;
+    --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45;
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .35), 0 1px 2px -1px rgb(0 0 0 / .35);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / .35), 0 2px 4px -2px rgb(0 0 0 / .35);
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--moss);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.8;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+  .wrap {
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* ヘッダー */
+  .proto-note { background: var(--ink); color: var(--on-ink); font-size: var(--step--1); }
+  .proto-note .wrap { padding-block: 6px; }
+  .site-head .wrap {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-block: 14px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--font-display); font-weight: 700; font-size: var(--step-1);
+    text-decoration: none;
+  }
+  .crest {
+    display: grid; place-items: center;
+    width: 2.25rem; aspect-ratio: 1; border-radius: 50%;
+    border: 2px solid currentColor; font-size: var(--step-0); line-height: 1;
+  }
+  .site-nav { display: flex; gap: 20px; font-size: var(--step--1); font-weight: 500; }
+  .site-nav a { text-decoration: none; padding-block: 6px; }
+  .site-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* ヒーロー：見出しと飼育カード */
+  .hero .wrap {
+    display: grid; gap: 32px; align-items: start;
+    padding-block: 24px 48px;
+  }
+  .hero-text { display: grid; gap: 20px; min-width: 0; }
+  .hero h1 {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: var(--step-3); line-height: 1.45;
+  }
+  .hero h1 span { display: inline-block; }
+  .lead { color: var(--sub); max-width: 32em; }
+  .assure { list-style: none; padding: 0; display: grid; gap: 6px; font-weight: 500; }
+  .assure li { display: flex; gap: 10px; align-items: baseline; }
+  .assure li::before {
+    content: ""; flex: none; width: .5rem; height: .5rem; border-radius: 50%;
+    background: var(--ink); transform: translateY(-.1rem);
+  }
+
+  .card {
+    position: relative;
+    background: var(--tag);
+    border: 1px solid var(--lichen);
+    border-radius: 4px;
+    box-shadow: var(--shadow-md);
+    padding: 28px 20px 24px;
+    min-width: 0;
+  }
+  .card::before, .card::after {
+    content: ""; position: absolute; top: -12px;
+    width: 76px; height: 24px;
+    background: var(--scale); opacity: var(--tape-alpha);
+  }
+  .card::before { left: 18px; transform: rotate(-4deg); }
+  .card::after { right: 18px; transform: rotate(3deg); }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding-bottom: 10px; border-bottom: 2px solid var(--ink);
+  }
+  .card-head h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); line-height: 1.3; }
+  .card-head p { font-size: var(--step--1); color: var(--sub); }
+
+  .fields { display: grid; }
+  .field {
+    display: grid; gap: 4px 16px;
+    padding-block: 14px 10px;
+    border-bottom: 1px dashed var(--lichen);
+  }
+  .field label { font-size: var(--step--1); font-weight: 700; }
+  .field .opt { font-weight: 400; color: var(--sub); }
+  .field input, .field select, .field textarea {
+    width: 100%; min-width: 0;
+    font: inherit; color: var(--ink);
+    background: transparent;
+    border: 0; border-bottom: 1px solid var(--sub); border-radius: 0;
+    padding: 4px 2px;
+  }
+  .field textarea { resize: vertical; min-height: 5.4em; line-height: 1.8; }
+  .field input::placeholder, .field textarea::placeholder { color: var(--sub); opacity: .85; }
+  .field select { cursor: pointer; }
+  .field select option, .field select optgroup { background: var(--tag); color: var(--ink); }
+  .field [aria-invalid="true"] { border-bottom: 2px solid var(--alarm); }
+  .field-error { grid-column: 1 / -1; color: var(--alarm); font-size: var(--step--1); font-weight: 700; }
+
+  .card-foot { display: grid; gap: 12px; padding-top: 20px; }
+  .card-foot p { font-size: var(--step--1); color: var(--sub); }
+
+  .btn {
+    display: inline-flex; justify-content: center; align-items: center;
+    min-height: 48px; padding: 10px 24px;
+    font: inherit; font-weight: 700;
+    background: var(--ink); color: var(--on-ink);
+    border: 2px solid var(--ink); border-radius: 999px;
+    text-decoration: none; cursor: pointer;
+    transition: background-color .15s ease-out, color .15s ease-out;
+  }
+  .btn:hover { background: transparent; color: var(--ink); }
+
+  /* 本文セクション */
+  .sec .wrap { display: grid; gap: 24px; padding-block: 48px; }
+  .sec + .sec .wrap { border-top: 1px solid var(--lichen); }
+  .sec h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); line-height: 1.4; }
+  .sec-lead { color: var(--sub); max-width: 36em; margin-top: -12px; }
+
+  /* 使い方：順番に意味があるので番号を振る */
+  .steps { list-style: none; padding: 0; display: grid; gap: 20px; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: grid; grid-template-columns: 2.5rem 1fr; gap: 0 14px;
+  }
+  .steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    display: grid; place-items: center;
+    width: 2.5rem; aspect-ratio: 1; border-radius: 50%;
+    border: 2px solid var(--ink);
+    font-family: var(--font-display); font-weight: 700; font-size: var(--step-1);
+    font-variant-numeric: tabular-nums;
+    background: var(--moss);
+  }
+  .steps h3 { font-size: var(--step-1); line-height: 1.6; align-self: center; }
+  .steps p { color: var(--sub); font-size: var(--step--1); }
+
+  /* 相談できる相手 */
+  .types { display: grid; }
+  .type {
+    display: grid; gap: 8px 32px;
+    padding-block: 20px;
+    border-top: 1px solid var(--lichen);
+  }
+  .type:last-child { border-bottom: 1px solid var(--lichen); }
+  .type h3 { font-size: var(--step-1); }
+  .type .desc { color: var(--sub); font-size: var(--step--1); }
+  .type .scope { font-size: var(--step--1); font-weight: 700; margin-top: 4px; }
+  .type ul { padding-left: 1.2em; }
+  .type.is-vet .scope { color: var(--ink); }
+
+  .notes { display: grid; gap: 16px; }
+  .notes > p { max-width: 40em; }
+  .legend { display: grid; gap: 10px; }
+  .legend-item { display: flex; gap: 12px; align-items: flex-start; font-size: var(--step--1); }
+  .legend-item dt { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; flex: none; min-width: 8.5em; }
+  .legend-item dd { color: var(--sub); }
+  .mark { width: 18px; height: 18px; flex: none; }
+
+  /* 対応している動物 */
+  .animals { display: grid; gap: 20px 32px; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .animals dt { font-family: var(--font-display); font-weight: 700; font-size: var(--step-1); }
+  .animals dd { color: var(--sub); }
+
+  /* よくある質問 */
+  .faq { display: grid; max-width: 44rem; }
+  .faq details { border-top: 1px solid var(--lichen); }
+  .faq details:last-child { border-bottom: 1px solid var(--lichen); }
+  .faq summary {
+    cursor: pointer; list-style: none;
+    display: flex; justify-content: space-between; gap: 16px;
+    padding-block: 14px; font-weight: 700;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "＋"; flex: none; color: var(--sub); }
+  .faq details[open] summary::after { content: "－"; }
+  .faq details p { padding-bottom: 16px; color: var(--sub); max-width: 38em; }
+
+  .closing .wrap { justify-items: start; }
+  .closing p { color: var(--sub); }
+
+  .site-foot { background: var(--ink); color: var(--on-ink); font-size: var(--step--1); }
+  .site-foot .wrap { display: grid; gap: 6px; padding-block: 28px 36px; }
+  .site-foot strong { font-family: var(--font-display); }
+
+  @media (min-width: 640px) {
+    .field { grid-template-columns: 8.5em 1fr; align-items: baseline; }
+    .field label { padding-top: 4px; }
+    .card { padding: 32px 32px 28px; }
+    .card-foot { grid-template-columns: auto 1fr; align-items: center; gap: 20px; }
+    .type { grid-template-columns: 15rem 1fr; }
+  }
+  @media (min-width: 900px) {
+    .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; padding-block: 48px 72px; }
+    .hero-text { padding-top: 24px; }
+    .card { transform: rotate(-1deg); }
+    .steps { grid-template-columns: repeat(4, 1fr); gap: 24px; position: relative; }
+    .steps::before {
+      content: ""; position: absolute; top: 1.25rem; left: 1.25rem; right: 1.25rem;
+      border-top: 1px solid var(--lichen);
+    }
+    .steps li { grid-template-columns: 1fr; gap: 12px; position: relative; }
+    .steps li::before { grid-row: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+  }
+</style>
+
+<div class="proto-note"><p class="wrap">これはプロトタイプです。実際の相談は行われません。</p></div>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="crest" aria-hidden="true">鶴</span>鶴丸本舗</a>
+    <nav class="site-nav" aria-label="サイト内">
+      <a href="#how">使い方</a>
+      <a href="history.html">相談履歴</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-text">
+        <h1><span>「こんなこと</span><span>聞いていいのかな」を、</span><span>気軽に相談できる場所。</span></h1>
+        <p class="lead">爬虫類・両生類・鳥・小さな哺乳類の飼育で迷ったら、その動物に詳しいショップ、ブリーダー、飼育経験者、獣医師から相談相手を選べます。</p>
+        <ul class="assure">
+          <li>飼い始めの初歩的な質問で大丈夫です</li>
+          <li>イベントや遠くのお店で迎えた子も相談できます</li>
+          <li>体調が心配なときは、動物病院の受診を案内します</li>
+        </ul>
+      </div>
+
+      <form class="card" id="card" novalidate aria-labelledby="card-title">
+        <div class="card-head">
+          <h2 id="card-title">飼育カード</h2>
+          <p>わかるところだけで大丈夫です</p>
+        </div>
+        <div class="fields">
+          <div class="field">
+            <label for="kind">動物の種類</label>
+            <select id="kind" name="kind" required aria-describedby="kind-error">
+              <option value="">選んでください</option>
+            </select>
+            <p class="field-error" id="kind-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="species">種名・モルフ <span class="opt">任意</span></label>
+            <input type="text" id="species" name="species" autocomplete="off" placeholder="例：レオパードゲッコー（ハイイエロー）">
+          </div>
+          <div class="field">
+            <label for="years">飼っている期間 <span class="opt">任意</span></label>
+            <select id="years" name="years">
+              <option value="">選んでください</option>
+              <option>1か月未満</option><option>1〜6か月</option><option>6か月〜1年</option>
+              <option>1〜3年</option><option>3年以上</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="detail">気になっていること <span class="opt">任意</span></label>
+            <textarea id="detail" name="detail" rows="3" placeholder="例：迎えて2週間。脱皮の皮が指に残っています。湿度は50%くらいです。"></textarea>
+          </div>
+        </div>
+        <div class="card-foot">
+          <button class="btn" type="submit">この内容で相談する</button>
+          <p>相談のカテゴリと体調のチェックは、次の画面で入力します。</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">使い方</h2>
+      <ol class="steps">
+        <li><h3>動物と相談内容を書く</h3><p>動物の種類と、困っていることを入力します。</p></li>
+        <li><h3>体調をチェックする</h3><p>心配な症状があれば、動物病院の受診を案内し、獣医師を優先して表示します。</p></li>
+        <li><h3>相談相手を選ぶ</h3><p>得意な動物と分野、返信の目安を見比べて選びます。</p></li>
+        <li><h3>相談して記録する</h3><p>メッセージでやり取りし、解決したかどうかを記録します。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="types-title">
+    <div class="wrap">
+      <h2 id="types-title">相談できる相手</h2>
+      <p class="sec-lead">相談したい内容に合わせて、4種類の相手から選べます。</p>
+      <div class="types" id="type-list"></div>
+      <div class="notes">
+        <p>獣医師以外の相談相手は、飼育についての相談だけに対応します。病気の診断や治療、薬の指示は行いません。</p>
+        <dl class="legend" aria-label="プロフィールの確認状態の見方">
+          <div class="legend-item">
+            <dt>
+              <svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="var(--scale)"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              運営確認済み
+            </dt>
+            <dd>資格や登録を、運営が書類で確認した情報です。</dd>
+          </div>
+          <div class="legend-item">
+            <dt>
+              <svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-dasharray="3 2.4"/></svg>
+              自己申告
+            </dt>
+            <dd>本人が登録した、確認前の情報です。</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="animals-title">
+    <div class="wrap">
+      <h2 id="animals-title">対応している動物</h2>
+      <p class="sec-lead">爬虫類を中心に、さまざまなエキゾチックアニマルの相談ができます。</p>
+      <dl class="animals" id="animal-list"></dl>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="faq-title">
+    <div class="wrap">
+      <h2 id="faq-title">よくある質問</h2>
+      <div class="faq">
+        <details>
+          <summary>初歩的なことを聞いても大丈夫ですか？</summary>
+          <p>大丈夫です。飼い始めの基本的な質問を歓迎する相談相手がたくさんいます。プロフィールで「初心者の相談」が得意な相手を探すこともできます。</p>
+        </details>
+        <details>
+          <summary>購入したお店以外に相談してもいいのですか？</summary>
+          <p>はい。どこで迎えた動物でも相談できます。購入元に聞きづらいときや、近くに詳しい人がいないときに使ってください。</p>
+        </details>
+        <details>
+          <summary>病気かもしれないときはどうすればいいですか？</summary>
+          <p>相談の途中で体調のチェックがあります。当てはまる症状があるときは動物病院の受診をおすすめし、獣医師の相談相手を優先して表示します。獣医師以外の相談相手は診断を行いません。</p>
+        </details>
+        <details>
+          <summary>相談相手の情報は信頼できますか？</summary>
+          <p>資格や登録を運営が確認できた情報には「運営確認済み」、確認前の情報には「自己申告」と表示しています。</p>
+        </details>
+        <details>
+          <summary>写真を送れますか？</summary>
+          <p>写真を添えて相談できます。ケージ全体や、気になる部分の写真があると相談がスムーズです。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec closing" aria-labelledby="closing-title">
+    <div class="wrap">
+      <h2 id="closing-title">気になっていること、相談してみませんか？</h2>
+      <p>入力は3分ほどです。どんな小さなことでも大丈夫です。</p>
+      <a class="btn" href="consult.html">相談をはじめる</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p><strong>鶴丸本舗</strong>　エキゾチックアニマル飼育者のための相談サービス</p>
+    <p>獣医師以外の相談相手は、病気の診断・治療を行いません。体調が心配なときは、動物病院を受診してください。</p>
+    <p>本サイトはプロトタイプです。表示されている人物・店舗・病院・内容はすべて架空です。</p>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const SCOPES = { shop: "飼育相談のみ", breeder: "飼育相談のみ", keeper: "飼育相談のみ", vet: "体調の相談と受診の目安" };
+
+  document.getElementById("type-list").innerHTML = Object.entries(EXPERT_TYPES).map(([id, t]) => `
+    <div class="type${id === "vet" ? " is-vet" : ""}">
+      <div>
+        <h3>${esc(t.name)}</h3>
+        <p class="desc">${esc(t.desc)}</p>
+        <p class="scope">${SCOPES[id]}</p>
+      </div>
+      <ul>${t.can.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+    </div>`).join("");
+
+  document.getElementById("animal-list").innerHTML = ANIMAL_GROUPS.map(g => `
+    <div><dt>${esc(g.name)}</dt><dd>${g.kinds.map(k => esc(k.name)).join("、")}</dd></div>`).join("");
+
+  const form = document.getElementById("card");
+  const kind = document.getElementById("kind");
+  const kindError = document.getElementById("kind-error");
+
+  kind.insertAdjacentHTML("beforeend", ANIMAL_GROUPS.map(g =>
+    `<optgroup label="${esc(g.name)}">${g.kinds.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</optgroup>`
+  ).join(""));
+
+  // 前回の書きかけがあれば戻す
+  const saved = getDraft();
+  if (saved) {
+    if (saved.animalKind) kind.value = saved.animalKind;
+    for (const id of ["species", "years", "detail"]) if (saved[id]) form.elements[id].value = saved[id];
+  }
+
+  function clearKindError() {
+    kind.removeAttribute("aria-invalid");
+    kindError.textContent = "";
+  }
+  kind.addEventListener("change", () => { if (kind.value) clearKindError(); });
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!kind.value) {
+      kind.setAttribute("aria-invalid", "true");
+      kindError.textContent = "動物の種類を選んでください。";
+      kind.focus();
+      return;
+    }
+    const found = findKind(kind.value);
+    setDraft({
+      animalGroup: found.group.id, animalKind: kind.value,
+      species: form.elements.species.value.trim(), years: form.elements.years.value,
+      topics: [], detail: form.elements.detail.value.trim(), photo: false, urgent: [],
+    });
+    location.href = "consult.html";
+  });
+</script>
