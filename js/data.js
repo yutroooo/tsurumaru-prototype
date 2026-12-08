@@ -175,13 +175,16 @@ const EXPERTS = [
 ];
 
 // トップの写真帯。写真が届いたら { src: "img/photos/xxx.jpg", alt: "…" } を並べる。空のあいだは仮の枠を出す
+// cutout: 背景を透過した切り抜き写真（ぼかしの枠を付けない）
 const PHOTOS = [
-  { src: "img/photos/leopard-gecko.jpg", alt: "ヒョウモントカゲモドキ" },
-  { src: "img/photos/budgie.jpg", alt: "手に乗るセキセイインコ" },
-  { src: "img/photos/ball-python.jpg", alt: "ボールパイソン" },
-  { src: "img/photos/hedgehog.jpg", alt: "ヨツユビハリネズミ" },
-  { src: "img/photos/horned-frog.jpg", alt: "ツノガエル" },
-  { src: "img/photos/tortoise.jpg", alt: "ヘルマンリクガメ" },
+  { src: "img/photos/leopard-gecko.webp", cutout: true, alt: "ヒョウモントカゲモドキ", wide: true },
+  { src: "img/photos/cockatiel.webp", cutout: true, alt: "オカメインコ" },
+  { src: "img/photos/ball-python-friend.jpg", alt: "ボールパイソン" },
+  { src: "img/photos/tortoise.webp", cutout: true, alt: "ケヅメリクガメ" },
+  { src: "img/photos/hedgehog.webp", cutout: true, alt: "ヨツユビハリネズミ" },
+  { src: "img/photos/ball-python.webp", cutout: true, alt: "ボールパイソン", wide: true },
+  { src: "img/photos/horned-frog.webp", cutout: true, alt: "ツノガエル" },
+  { src: "img/photos/fat-tailed-gecko.jpg", alt: "ニシアフリカトカゲモドキ" },
 ];
 
 // 相手の種類ごとの自動返信（デモ用）

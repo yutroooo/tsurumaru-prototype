@@ -257,13 +257,16 @@
   }
   .strip::before { left: 0; background: linear-gradient(to right, var(--moss), transparent); }
   .strip::after { right: 0; background: linear-gradient(to left, var(--moss), transparent); }
-  .strip-track { display: flex; gap: 0; width: max-content; animation: strip-flow 70s linear infinite; }
-  .strip:hover .strip-track { animation-play-state: paused; }
+  .strip-track { display: flex; gap: 0; width: max-content; animation: strip-flow 70s linear infinite; will-change: transform; backface-visibility: hidden; }
+  @media (hover: hover) and (pointer: fine) { .strip:hover .strip-track { animation-play-state: paused; } }
   .strip-item {
     flex: none; margin: 0 -18px; width: clamp(230px, 38vw, 380px); aspect-ratio: 4 / 3;
     -webkit-mask-image: radial-gradient(closest-side, #000 58%, rgb(0 0 0 / .55) 80%, transparent 100%);
     mask-image: radial-gradient(closest-side, #000 58%, rgb(0 0 0 / .55) 80%, transparent 100%);
   }
+  .strip-item.is-wide { width: clamp(345px, 57vw, 570px); aspect-ratio: 2 / 1; align-self: center; }
+  .strip-item.is-cutout { -webkit-mask-image: none; mask-image: none; }
+  .strip-item.is-cutout img { object-fit: contain; }
   .strip-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .strip-ph {
     display: grid; place-items: center; align-content: center; gap: 4px; height: 100%;
@@ -271,7 +274,7 @@
     background: color-mix(in srgb, var(--ph, #cfdcc7) var(--ph-mix), var(--moss));
   }
   .strip-ph strong { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink); }
-  @keyframes strip-flow { to { transform: translateX(-50%); } }
+  @keyframes strip-flow { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
 
   /* 飼育中／飼育前の切り替え（飼育カードの上） */
   .stage { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px; }
@@ -544,7 +547,7 @@
     ["ヨツユビハリネズミ", "#e0d3c0"], ["ツノガエル", "#c4d4b4"], ["ヘルマンリクガメ", "#d6d9b8"],
   ];
   const stripItems = (PHOTOS.length
-    ? PHOTOS.map(ph => `<figure class="strip-item"><img src="${esc(ph.src)}" alt="${esc(ph.alt || "")}" loading="lazy"></figure>`)
+    ? PHOTOS.map(ph => `<figure class="strip-item${ph.wide ? " is-wide" : ""}${ph.cutout ? " is-cutout" : ""}"><img src="${esc(ph.src)}" alt="${esc(ph.alt || "")}" decoding="async"></figure>`)
     : PLACEHOLDERS.map(([name, color]) => `<figure class="strip-item"><div class="strip-ph" style="--ph:${color}"><strong>${esc(name)}</strong>写真が入ります</div></figure>`)
   ).join("");
   document.getElementById("strip-track").innerHTML = stripItems + stripItems.replace(/<figure /g, '<figure aria-hidden="true" ');
