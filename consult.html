@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>相談をはじめる｜鶴丸本舗</title>
+  <title>相談をはじめる｜となりの生き物相談室</title>
+  <link rel="icon" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,13 +17,17 @@
     <div class="page-head">
       <h1>相談をはじめる</h1>
       <ol class="stepper" id="stepper">
-        <li>動物</li><li>相談内容</li><li>体調チェック</li><li>相談相手</li>
+        <li data-s="1">動物</li><li data-s="2">相談内容</li><li data-s="3">体調チェック</li><li data-s="4">相談相手</li>
       </ol>
     </div>
 
     <!-- STEP 1 -->
     <section class="step-panel" data-step="1">
-      <h2>どの動物について相談しますか？</h2>
+      <div class="field">
+        <span class="field-label">どちらの相談ですか？</span>
+        <div class="stage-switch" id="stage-switch"></div>
+      </div>
+      <h2 id="step1-title">どの動物について相談しますか？</h2>
       <div class="field">
         <span class="field-label">分類</span>
         <div class="choice-grid" id="group-choices"></div>
@@ -28,11 +36,15 @@
         <span class="field-label">種類</span>
         <div class="choice-grid" id="kind-choices"></div>
       </div>
-      <div class="field">
-        <label class="field-label" for="species">種名・モルフ・品種<span class="opt">任意</span></label>
-        <input type="text" id="species" placeholder="例：レオパードゲッコー（ハイイエロー）">
+      <div class="field" id="kind-other-field" hidden>
+        <label class="field-label" for="kind-other">種類を書いてください</label>
+        <input type="text" id="kind-other" placeholder="例：アオジタトカゲ、ウーパールーパー">
       </div>
       <div class="field">
+        <label class="field-label" for="species" id="species-label">種名・モルフ・品種<span class="opt">任意</span></label>
+        <input type="text" id="species" placeholder="例：レオパードゲッコー（ハイイエロー）">
+      </div>
+      <div class="field" id="years-field">
         <label class="field-label" for="years">この子を飼っている期間<span class="opt">任意</span></label>
         <select id="years">
           <option value="">選択してください</option>
@@ -52,15 +64,16 @@
       </div>
       <div class="field">
         <label class="field-label" for="detail">相談したいこと</label>
-        <textarea id="detail" placeholder="例：迎えて2週間のヤモリが、脱皮の皮が指に残っています。湿度は50%くらいです。どうしたらいいでしょうか？"></textarea>
+        <textarea id="detail"></textarea>
       </div>
       <div class="field">
-        <span class="field-label">写真<span class="opt">任意</span></span>
-        <div class="photo-drop" id="photo-drop" role="button" tabindex="0">📷 タップして写真を添付（デモでは実際には送信されません）</div>
+        <span class="field-label" id="photo-label">写真</span>
+        <div class="photo-slots" id="photo-slots"></div>
+        <p class="photo-hint" id="photo-hint"></p>
       </div>
     </section>
 
-    <!-- STEP 3 -->
+    <!-- STEP 3（飼育中の相談だけ） -->
     <section class="step-panel" data-step="3" hidden>
       <h2>いまの様子を確認させてください</h2>
       <p class="muted small">当てはまるものがあれば選んでください。なければ、そのまま下のボタンを押してください。</p>
@@ -69,6 +82,7 @@
         <label class="field-label" for="urgent-other">どんな様子か教えてください<span class="opt">任意</span></label>
         <textarea id="urgent-other" style="min-height:80px" placeholder="例：片目だけずっと閉じている、ケージの隅から出てこない"></textarea>
       </div>
+      <p class="muted small" style="margin-top:12px">エサを食べない期間の目安は、種類や季節によって大きく変わります。食欲のことは「相談したいこと」に書いてもらえれば、相談相手が判断の目安をお伝えします。</p>
       <div id="urgent-result" style="margin-top:18px"></div>
     </section>
 
@@ -77,6 +91,7 @@
       <h2>相談相手を選んでください</h2>
       <div class="summary-box" id="summary"></div>
       <div id="urgent-banner"></div>
+      <p class="muted small">相談相手は全員、第一種動物取扱業の登録または獣医師免許を持っています（運営が確認済み）。</p>
       <div class="filter-bar" id="filters"></div>
       <div class="grid" id="expert-list"></div>
     </section>
@@ -93,13 +108,19 @@
   <script src="js/app.js"></script>
   <script>
     const state = Object.assign({
-      animalGroup: "", animalKind: "", species: "", years: "",
-      topics: [], detail: "", photo: false, urgent: [], urgentOther: "",
+      stage: "care", animalGroup: "", animalKind: "", kindOther: "", species: "", years: "",
+      topics: [], detail: "", photos: { env: false, animal: false }, urgent: [], urgentOther: "",
     }, getDraft() || {});
+    if (!state.photos) state.photos = { env: false, animal: false };
+    if (param("stage") === "pre" || param("stage") === "care") state.stage = param("stage");
     let step = 1;
     let typeFilter = "all";
 
     const $ = id => document.getElementById(id);
+    const isPre = () => state.stage === "pre";
+    // 飼育前の相談は、体調チェックを飛ばす
+    const stepsNow = () => isPre() ? [1, 2, 4] : [1, 2, 3, 4];
+    const kindInfo = () => findKind(state.animalKind);
 
     function choiceButton({ value, label, emoji, note, selected, list }) {
       return `<button type="button" class="choice ${selected ? "selected" : ""}" data-value="${esc(value)}">
@@ -108,6 +129,14 @@
         <span>${esc(label)}</span>
         ${note ? `<small>${esc(note)}</small>` : ""}
       </button>`;
+    }
+
+    function renderStage() {
+      $("stage-switch").innerHTML = Object.entries(STAGES).map(([k, t]) =>
+        `<button type="button" data-stage="${k}" aria-pressed="${state.stage === k}"><strong>${esc(t.name)}</strong><small>${esc(t.note)}</small></button>`).join("");
+      $("step1-title").textContent = isPre() ? "どの動物を迎える予定ですか？" : "どの動物について相談しますか？";
+      $("species-label").innerHTML = (isPre() ? "迎えたい種名・モルフ" : "種名・モルフ・品種") + `<span class="opt">任意</span>`;
+      $("years-field").hidden = isPre();
     }
 
     function renderGroups() {
@@ -119,11 +148,37 @@
         $("kind-choices").innerHTML = g.kinds.map(k =>
           choiceButton({ value: k.id, label: k.name, emoji: k.emoji, selected: state.animalKind === k.id })).join("");
       }
+      const f = kindInfo();
+      $("kind-other-field").hidden = !(f && f.kind.other);
     }
 
     function renderTopics() {
-      $("topic-choices").innerHTML = TOPICS.map(t =>
+      $("topic-choices").innerHTML = TOPICS.filter(t => t.stages.includes(state.stage)).map(t =>
         choiceButton({ value: t.id, label: t.name, note: t.note, selected: state.topics.includes(t.id) })).join("");
+      $("detail").placeholder = isPre()
+        ? "例：レオパードゲッコーを迎える予定です。60cmのケージとパネルヒーターを考えていますが、ほかに必要なものはありますか？"
+        : "例：迎えて2週間のヤモリが、脱皮の皮が指に残っています。湿度は50%くらいです。どうしたらいいでしょうか？";
+      renderPhotos();
+    }
+
+    // 飼育中の相談は、飼育環境と飼育個体の写真を必須にする
+    function renderPhotos() {
+      const slots = isPre()
+        ? [["env", "用意している飼育環境", "ケージ・器具の写真"], ["animal", "迎えたい個体", "お店などで撮った写真"]]
+        : [["env", "飼育環境", "ケージ全体が写る写真"], ["animal", "飼育個体", "動物の全身が写る写真"]];
+      $("photo-label").innerHTML = isPre() ? `写真<span class="opt">あれば</span>` : `写真<span class="opt" style="color:var(--danger)">2枚とも必須</span>`;
+      $("photo-slots").innerHTML = slots.map(([k, name, note]) => {
+        const on = state.photos[k];
+        return `<button type="button" class="photo-slot ${on ? "has-file" : ""}" data-photo="${k}" aria-pressed="${on}">
+          <span aria-hidden="true">📷</span>
+          <strong>${esc(name)}</strong>
+          <span>${on ? "添付しました（タップで外す）" : esc(note)}</span>
+          ${!isPre() && !on ? `<span class="req">必須</span>` : ""}
+        </button>`;
+      }).join("");
+      $("photo-hint").textContent = isPre()
+        ? "迎える前なので写真は任意です。準備中のケージがあれば、写真があると具体的に答えてもらえます。（デモでは実際には送信されません）"
+        : "エキゾチックアニマルは、写真がないと状態の判断が難しいため、2枚とも添付してください。（デモでは実際には送信されません）";
     }
 
     function renderUrgent() {
@@ -132,34 +187,54 @@
       $("urgent-other-field").hidden = !state.urgent.includes(URGENT_OTHER);
       $("urgent-result").innerHTML = state.urgent.length ? `
         <div class="notice notice-danger">
-          <strong>早めに動物病院の受診をおすすめします。</strong><br>
-          当てはまる様子がありました。オンラインの相談だけで様子を見るのではなく、エキゾチックアニマルを診られる動物病院への受診を検討してください。
+          <strong>動物病院の受診も検討してください。</strong><br>
+          当てはまる様子がありました。症状が重いときは、相談の返事を待たずにエキゾチックアニマルを診られる動物病院を受診してください。
           <ul style="margin:8px 0 0;padding-left:1.2em">
             <li>受診前に、病院へ電話して「この動物を診てもらえるか」を確認しましょう</li>
-            <li>ケージの温度・湿度、エサの記録、便の写真があると診察の役に立ちます</li>
+            <li>ケージの温度・湿度、エサの記録、写真があると診察の役に立ちます</li>
           </ul>
           <p style="margin:8px 0 0">次の画面では、獣医師の相談相手を優先して表示します。</p>
         </div>` : "";
     }
 
+    function urgentNow() { return isPre() ? [] : state.urgent; }
+
     function scoreExpert(e) {
       let s = 0;
       if (e.animals.includes(state.animalKind)) s += 10;
       s += state.topics.filter(t => e.topics.includes(t)).length * 2;
-      if (state.urgent.length && e.type === "vet") s += 100;
+      if (urgentNow().length && e.type === "vet") s += 100;
       if (e.verified) s += 1;
       return s;
     }
 
+    // 「その他」の動物は、同じ分類の動物に対応している相手を出す
+    function candidates() {
+      const f = kindInfo();
+      let list;
+      if (f && f.kind.other) {
+        const ids = f.group.kinds.map(k => k.id);
+        list = EXPERTS.filter(e => e.animals.some(a => ids.includes(a)));
+      } else {
+        list = EXPERTS.filter(e => e.animals.includes(state.animalKind));
+      }
+      // 体調が心配なのにこの動物を診る獣医師がいない場合は、ほかの獣医師も表示する
+      if (urgentNow().length && !list.some(e => e.type === "vet")) list.push(...EXPERTS.filter(e => e.type === "vet"));
+      return list;
+    }
+
     function renderExperts() {
-      const f = findKind(state.animalKind);
+      const f = kindInfo();
+      const ph = [state.photos.env ? "飼育環境" : "", state.photos.animal ? (isPre() ? "迎えたい個体" : "飼育個体") : ""].filter(Boolean);
       $("summary").innerHTML = `<dl>
-        <dt>動物</dt><dd>${f ? `${f.group.name}／${f.kind.name}` : ""}${state.species ? `（${esc(state.species)}）` : ""}</dd>
+        <dt>相談の時期</dt><dd>${esc(STAGES[state.stage].name)}</dd>
+        <dt>動物</dt><dd>${f ? `${f.group.name}／${esc(animalLabel(state))}` : ""}${state.species ? `（${esc(state.species)}）` : ""}</dd>
         <dt>相談内容</dt><dd>${state.topics.map(topicName).join("、") || "未選択"}</dd>
-        ${state.urgent.length ? `<dt>体調</dt><dd>気になる様子あり（${state.urgent.length}件）</dd>` : ""}
+        <dt>写真</dt><dd>${ph.length ? ph.join("・") : "なし"}</dd>
+        ${urgentNow().length ? `<dt>体調</dt><dd>気になる様子あり（${urgentNow().length}件）</dd>` : ""}
       </dl>`;
 
-      $("urgent-banner").innerHTML = state.urgent.length ? `
+      $("urgent-banner").innerHTML = urgentNow().length ? `
         <div class="notice notice-danger" style="margin-bottom:14px">
           体調に気になる様子があるため、<strong>獣医師</strong>を先頭に表示しています。症状が重い場合は、相談を待たずに動物病院を受診してください。
         </div>` : "";
@@ -168,20 +243,17 @@
       $("filters").innerHTML = types.map(([k, n]) =>
         `<button type="button" class="filter-pill ${typeFilter === k ? "active" : ""}" data-type="${k}">${n}</button>`).join("");
 
-      const forKind = EXPERTS.filter(e => e.animals.includes(state.animalKind));
-      // 体調が心配なのにこの動物を診る獣医師がいない場合は、ほかの獣医師も表示する
-      if (state.urgent.length && !forKind.some(e => e.type === "vet")) {
-        forKind.push(...EXPERTS.filter(e => e.type === "vet"));
-      }
-      let list = (forKind.length ? forKind : EXPERTS)
+      const forKind = candidates();
+      const list = (forKind.length ? forKind : EXPERTS)
         .filter(e => typeFilter === "all" || e.type === typeFilter)
         .sort((a, b) => scoreExpert(b) - scoreExpert(a));
 
-      const kind = kindName(state.animalKind);
+      const kind = f && !f.kind.other ? f.kind.name : "";
       $("expert-list").innerHTML = list.length ? list.map(e => {
         const hits = state.topics.filter(t => e.topics.includes(t)).map(topicName);
         const parts = [];
-        if (e.animals.includes(state.animalKind)) parts.push(`${kind}に対応`);
+        if (kind && e.animals.includes(state.animalKind)) parts.push(`${kind}に対応`);
+        else if (f && f.kind.other) parts.push(`${f.group.name}に対応`);
         if (hits.length) parts.push(`「${hits.join("・")}」が得意`);
         return expertCard(e, { match: parts.join("／") });
       }).join("") : `<div class="empty">条件に合う相談相手がいません。絞り込みを「すべて」に戻してください。</div>`;
@@ -191,34 +263,64 @@
     }
 
     function canProceed() {
-      if (step === 1) return !!state.animalKind;
-      if (step === 2) return state.topics.length > 0 && state.detail.trim().length > 0;
+      if (step === 1) {
+        const f = kindInfo();
+        return !!f && (!f.kind.other || state.kindOther.trim().length > 0);
+      }
+      if (step === 2) {
+        const photosOk = isPre() || (state.photos.env && state.photos.animal);
+        return state.topics.length > 0 && state.detail.trim().length > 0 && photosOk;
+      }
       return true;
     }
 
+    function nextLabel() {
+      const steps = stepsNow();
+      const next = steps[steps.indexOf(step) + 1];
+      if (step === 2 && !isPre() && !(state.photos.env && state.photos.animal) && state.topics.length && state.detail.trim()) return "写真を2枚添付してください";
+      if (next === 4) return urgentNow().length ? "獣医師を中心に相談相手を見る" : "相談相手を見る";
+      return "次へ";
+    }
+
     function render() {
+      const steps = stepsNow();
       document.querySelectorAll(".step-panel").forEach(p => p.hidden = Number(p.dataset.step) !== step);
-      document.querySelectorAll("#stepper li").forEach((li, i) => {
-        li.className = i + 1 < step ? "done" : i + 1 === step ? "active" : "";
+      document.querySelectorAll("#stepper li").forEach(li => {
+        const s = Number(li.dataset.s);
+        li.hidden = !steps.includes(s);
+        li.className = s < step ? "done" : s === step ? "active" : "";
       });
-      if (step === 1) renderGroups();
+      if (step === 1) { renderStage(); renderGroups(); }
       if (step === 2) renderTopics();
       if (step === 3) renderUrgent();
       if (step === 4) renderExperts();
       $("back-btn").style.visibility = step === 1 ? "hidden" : "visible";
       $("next-btn").hidden = step === 4;
       $("next-btn").disabled = !canProceed();
-      $("next-btn").textContent = step === 3 ? (state.urgent.length ? "獣医師を中心に相談相手を見る" : "相談相手を見る") : "次へ";
+      $("next-btn").textContent = nextLabel();
+      setDraft(state);
+    }
+
+    function refreshNext() {
+      $("next-btn").disabled = !canProceed();
+      $("next-btn").textContent = nextLabel();
       setDraft(state);
     }
 
     // 入力欄の初期値
     $("species").value = state.species;
     $("years").value = state.years;
+    $("kind-other").value = state.kindOther || "";
     $("detail").value = state.detail;
     $("urgent-other").value = state.urgentOther || "";
-    if (state.photo) { $("photo-drop").classList.add("has-file"); $("photo-drop").textContent = "📷 写真が1枚添付されています（タップで外す）"; }
 
+    $("stage-switch").addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      state.stage = b.dataset.stage;
+      // その時期で選べないカテゴリは外す
+      state.topics = state.topics.filter(id => TOPICS.find(t => t.id === id).stages.includes(state.stage));
+      render();
+    });
     $("group-choices").addEventListener("click", ev => {
       const b = ev.target.closest(".choice"); if (!b) return;
       if (state.animalGroup !== b.dataset.value) { state.animalGroup = b.dataset.value; state.animalKind = ""; }
@@ -227,12 +329,19 @@
     $("kind-choices").addEventListener("click", ev => {
       const b = ev.target.closest(".choice"); if (!b) return;
       state.animalKind = b.dataset.value; render();
+      if (kindInfo() && kindInfo().kind.other) $("kind-other").focus();
     });
     $("topic-choices").addEventListener("click", ev => {
       const b = ev.target.closest(".choice"); if (!b) return;
       const v = b.dataset.value;
       state.topics = state.topics.includes(v) ? state.topics.filter(x => x !== v) : [...state.topics, v];
       render();
+    });
+    $("photo-slots").addEventListener("click", ev => {
+      const b = ev.target.closest(".photo-slot"); if (!b) return;
+      const k = b.dataset.photo;
+      state.photos = { ...state.photos, [k]: !state.photos[k] };
+      renderPhotos(); refreshNext();
     });
     $("urgent-choices").addEventListener("click", ev => {
       const b = ev.target.closest(".choice"); if (!b) return;
@@ -246,17 +355,18 @@
     });
     $("species").addEventListener("input", e => { state.species = e.target.value; setDraft(state); });
     $("years").addEventListener("change", e => { state.years = e.target.value; setDraft(state); });
+    $("kind-other").addEventListener("input", e => { state.kindOther = e.target.value; refreshNext(); });
     $("urgent-other").addEventListener("input", e => { state.urgentOther = e.target.value; setDraft(state); });
-    $("detail").addEventListener("input", e => { state.detail = e.target.value; $("next-btn").disabled = !canProceed(); setDraft(state); });
-    $("photo-drop").addEventListener("click", () => {
-      state.photo = !state.photo;
-      $("photo-drop").classList.toggle("has-file", state.photo);
-      $("photo-drop").textContent = state.photo ? "📷 写真が1枚添付されています（タップで外す）" : "📷 タップして写真を添付（デモでは実際には送信されません）";
-      setDraft(state);
-    });
+    $("detail").addEventListener("input", e => { state.detail = e.target.value; refreshNext(); });
 
-    $("next-btn").addEventListener("click", () => { if (canProceed() && step < 4) { step++; render(); scrollTo(0, 0); } });
-    $("back-btn").addEventListener("click", () => { if (step > 1) { step--; render(); scrollTo(0, 0); } });
+    function go(dir) {
+      const steps = stepsNow();
+      const i = steps.indexOf(step) + dir;
+      if (i < 0 || i >= steps.length) return;
+      step = steps[i]; render(); scrollTo(0, 0);
+    }
+    $("next-btn").addEventListener("click", () => { if (canProceed()) go(1); });
+    $("back-btn").addEventListener("click", () => go(-1));
 
     render();
   </script>

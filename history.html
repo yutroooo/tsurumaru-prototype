@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>相談履歴｜鶴丸本舗</title>
+  <title>相談履歴｜となりの生き物相談室</title>
+  <link rel="icon" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -51,12 +55,12 @@
         const e = findExpert(c.expertId);
         const t = e ? EXPERT_TYPES[e.type] : { emoji: "？", name: "" };
         const last = [...c.messages].reverse().find(m => m.from !== "system");
-        const preview = last ? (last.photo ? "📷 写真" : (last.from === "them" ? "相手：" : "あなた：") + last.text) : "";
+        const preview = !last ? "" : last.summary ? "あなた（AIの要約）：" + summarizeText(c.detail, 60) : last.photo ? "📷 写真" : (last.from === "them" ? "相手：" : "あなた：") + last.text;
         return `
           <a class="card history-item" href="chat.html?c=${encodeURIComponent(c.id)}">
             <div class="avatar">${t.emoji}</div>
             <div class="body">
-              <div class="meta">${formatDate(c.createdAt)}・${esc(kindName(c.animalKind))}${c.species ? `（${esc(c.species)}）` : ""}</div>
+              <div class="meta">${formatDate(c.createdAt)}・${esc(animalLabel(c))}${c.species ? `（${esc(c.species)}）` : ""}</div>
               <h3>${statusBadge(c.status)} ${esc(e ? e.name : "不明な相談相手")}</h3>
               <div class="preview">${esc(preview)}</div>
             </div>

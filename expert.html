@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>相談相手のプロフィール｜鶴丸本舗</title>
+  <title>相談相手のプロフィール｜となりの生き物相談室</title>
+  <link rel="icon" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -39,8 +43,7 @@
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${verifiedBadge(e)}${nameBadge(e)}${scopeBadge(e)}</div>
             </div>
           </div>
-          ${e.nameType === "real" ? `<p class="muted small" style="margin:12px 0 0">獣医師は本名と所属で登録しています。</p>` : ""}
-          ${e.nameType === "nickname" ? `<p class="muted small" style="margin:12px 0 0">飼育経験者（アマチュア）は、カタカナのニックネームで登録しています。</p>` : ""}
+          <p class="muted small" style="margin:12px 0 0">${e.type === "vet" ? "獣医師は、獣医師免許を運営が確認し、本名と所属で登録しています。" : "第一種動物取扱業の登録を運営が確認し、店名・屋号で登録しています。"}</p>
           <p style="margin-top:16px">${esc(e.intro)}</p>
           <table class="info-table">
             <tr><th>得意な動物</th><td>${e.animals.map(a => `<span class="tag">${esc(kindName(a))}</span>`).join("")}</td></tr>
@@ -48,7 +51,7 @@
             <tr><th>経験年数</th><td>${e.years}年</td></tr>
             <tr><th>対応時間</th><td>${esc(e.hours)}</td></tr>
             <tr><th>返信の目安</th><td>${esc(e.reply)}</td></tr>
-            <tr><th>資格・登録</th><td>${esc(e.credential)}<br>${verifiedBadge(e)}</td></tr>
+            <tr><th>資格・登録</th><td>${esc(e.credential)}<br>${verifiedBadge(e)}<br><span class="muted small">※ 登録番号はプロトタイプ用の架空のものです</span></td></tr>
           </table>
         </div>
 
@@ -75,13 +78,15 @@
         </section>
 
         <section class="section" style="padding-top:24px">
-          ${hasDraft && draft.urgent && draft.urgent.length && e.type !== "vet" ? `
+          ${hasDraft && draft.stage !== "pre" && draft.urgent && draft.urgent.length && e.type !== "vet" ? `
             <div class="notice notice-danger" style="margin-bottom:10px">体調に気になる様子があると回答されています。獣医師への相談、または動物病院の受診もあわせて検討してください。</div>` : ""}
           ${hasDraft ? `
             <div class="summary-box"><dl>
-              <dt>動物</dt><dd>${esc(kindName(draft.animalKind))}${draft.species ? `（${esc(draft.species)}）` : ""}</dd>
+              <dt>相談の時期</dt><dd>${esc(STAGES[draft.stage || "care"].name)}</dd>
+              <dt>動物</dt><dd>${esc(animalLabel(draft))}${draft.species ? `（${esc(draft.species)}）` : ""}</dd>
               <dt>相談内容</dt><dd>${draft.topics.map(topicName).join("、")}</dd>
-            </dl></div>` : ""}
+            </dl></div>
+            <p class="muted small">送ると、入力した内容と写真をAIが短くまとめて、相談相手に届けます。</p>` : ""}
         </section>
         <div class="sticky-cta">
           <button class="btn btn-primary btn-lg btn-block" id="start-btn" type="button">この人に相談する</button>
@@ -92,28 +97,7 @@
           location.href = "consult.html";
           return;
         }
-        const at = nowIso();
-        const messages = [];
-        if (e.type !== "vet") {
-          messages.push({ from: "system", text: "この相談相手は飼育についての相談に対応します。病気の診断・治療は行いません。", at });
-        }
-        if (draft.urgent.length) {
-          messages.push({ from: "system", kind: "warn", text: "体調に気になる様子があります。症状が重い場合は、返信を待たずに動物病院を受診してください。", at });
-        }
-        const other = draft.urgent.includes(URGENT_OTHER) && (draft.urgentOther || "").trim();
-        messages.push({ from: "me", text: draft.detail.trim() + (other ? `\n\n（体調で気になること：${other}）` : ""), at });
-        if (draft.photo) messages.push({ from: "me", photo: true, text: "", at });
-
-        const c = {
-          id: "c-" + Date.now(), expertId: e.id, createdAt: at,
-          animalGroup: draft.animalGroup, animalKind: draft.animalKind, species: draft.species, years: draft.years,
-          topics: draft.topics, detail: draft.detail.trim(), urgent: draft.urgent,
-          status: "open", resolution: "", rating: 0, comment: "", messages,
-        };
-        const h = getHistory();
-        h.push(c);
-        saveHistory(h);
-        setDraft(null);
+        const c = createConsultation(draft, e);
         location.href = "chat.html?c=" + encodeURIComponent(c.id);
       });
       if (!hasDraft) document.getElementById("start-btn").textContent = "相談内容を入力して相談する";

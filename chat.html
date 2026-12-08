@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>相談チャット｜鶴丸本舗</title>
+  <title>相談チャット｜となりの生き物相談室</title>
+  <link rel="icon" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="is-chat">
@@ -96,7 +100,8 @@
       $("head-name").textContent = e.name;
       $("head-sub").innerHTML = `${esc(expertSubLabel(e))}・返信の目安：${esc(e.reply)}`;
       $("summary").innerHTML = `<dl>
-        <dt>動物</dt><dd>${esc(kindName(c.animalKind))}${c.species ? `（${esc(c.species)}）` : ""}${c.years ? `・飼育${esc(c.years)}` : ""}</dd>
+        <dt>相談の時期</dt><dd>${esc(STAGES[c.stage || "care"].name)}</dd>
+        <dt>動物</dt><dd>${esc(animalLabel(c))}${c.species ? `（${esc(c.species)}）` : ""}${c.years ? `・飼育${esc(c.years)}` : ""}</dd>
         <dt>相談内容</dt><dd>${c.topics.map(topicName).join("、")}</dd>
         <dt>状態</dt><dd>${statusBadge(c.status)}</dd>
       </dl>`;
@@ -115,6 +120,9 @@
       $("msgs").innerHTML = c.messages.map(m => {
         if (m.from === "system") {
           return `<div class="msg system ${m.kind === "warn" ? "warn" : ""}"><div class="bubble">${esc(m.text)}</div></div>`;
+        }
+        if (m.summary) {
+          return `<div class="msg me is-summary"><div class="bubble summary-bubble">${summaryHtml(c)}</div><span class="time">${formatDate(m.at)}</span></div>`;
         }
         const body = m.photo ? `<span class="photo-thumb">📷 写真</span>` : esc(m.text);
         const avatar = m.from === "them" ? `<div class="avatar avatar-sm">${t.emoji}</div>` : "";

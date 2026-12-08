@@ -2,7 +2,8 @@
 <!-- ClaudeのURLで公開すると外枠（head/body）が自動で付くため、このページだけ外枠なしで書いている。doctype は GitHub Pages で標準モードにするために付けている（Claude版では無視される）。トップだけ専用スタイルを内包し、他ページの css/style.css には影響させない -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>鶴丸本舗</title>
+<title>となりの生き物相談室</title>
+<link rel="icon" href="img/logo-mark.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +20,7 @@
     --alarm: #B83A28;     /* 体温計：入力エラーと受診の案内だけ */
     --on-ink: #FBFCF6;
     --tape-alpha: .55;
+    --ph-mix: 100%;
     --shadow-sm: 0 1px 3px 0 rgb(20 40 28 / .1), 0 1px 2px -1px rgb(20 40 28 / .1);
     --shadow-md: 0 4px 6px -1px rgb(20 40 28 / .1), 0 2px 4px -2px rgb(20 40 28 / .1);
 
@@ -36,7 +38,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --moss: #141C17; --ink: #E2EADF; --lichen: #44584A; --sub: #A9BBAA; --tag: #1D2721;
-      --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45;
+      --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45; --ph-mix: 22%;
       --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .35), 0 1px 2px -1px rgb(0 0 0 / .35);
       --shadow-md: 0 4px 6px -1px rgb(0 0 0 / .35), 0 2px 4px -2px rgb(0 0 0 / .35);
       color-scheme: dark;
@@ -44,7 +46,7 @@
   }
   :root[data-theme="dark"] {
     --moss: #141C17; --ink: #E2EADF; --lichen: #44584A; --sub: #A9BBAA; --tag: #1D2721;
-    --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45;
+    --scale: #C9962E; --alarm: #EE8270; --on-ink: #16201A; --tape-alpha: .45; --ph-mix: 22%;
     --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .35), 0 1px 2px -1px rgb(0 0 0 / .35);
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / .35), 0 2px 4px -2px rgb(0 0 0 / .35);
     color-scheme: dark;
@@ -58,6 +60,7 @@
     line-height: 1.8;
   }
   *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
   h1, h2, h3 { text-wrap: balance; }
   p, li, dd { text-wrap: pretty; }
@@ -83,11 +86,15 @@
     font-family: var(--font-display); font-weight: 700; font-size: var(--step-1);
     text-decoration: none;
   }
-  .crest {
-    display: grid; place-items: center;
-    width: 2.25rem; aspect-ratio: 1; border-radius: 50%;
-    border: 2px solid currentColor; font-size: var(--step-0); line-height: 1;
+  .crest { display: inline-block; width: 3rem; flex: none; line-height: 0; }
+  .crest img { width: 100%; height: auto; }
+  .crest .logo-dark { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .crest .logo-light { display: none; }
+    :root:not([data-theme="light"]) .crest .logo-dark { display: inline; }
   }
+  :root[data-theme="dark"] .crest .logo-light { display: none; }
+  :root[data-theme="dark"] .crest .logo-dark { display: inline; }
   .site-nav { display: flex; gap: 20px; font-size: var(--step--1); font-weight: 500; }
   .site-nav a { text-decoration: none; padding-block: 6px; }
   .site-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -243,6 +250,62 @@
   .site-foot .wrap { display: grid; gap: 6px; padding-block: 28px 36px; }
   .site-foot strong { font-family: var(--font-display); }
 
+  /* 写真の帯：縁をぼかした写真がゆっくり流れる。写真が届くまでは仮の枠 */
+  .strip { position: relative; overflow: hidden; padding-block: 8px 0; }
+  .strip::before, .strip::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 8%; z-index: 1; pointer-events: none;
+  }
+  .strip::before { left: 0; background: linear-gradient(to right, var(--moss), transparent); }
+  .strip::after { right: 0; background: linear-gradient(to left, var(--moss), transparent); }
+  .strip-track { display: flex; gap: 0; width: max-content; animation: strip-flow 70s linear infinite; }
+  .strip:hover .strip-track { animation-play-state: paused; }
+  .strip-item {
+    flex: none; margin: 0 -18px; width: clamp(230px, 38vw, 380px); aspect-ratio: 4 / 3;
+    -webkit-mask-image: radial-gradient(closest-side, #000 58%, rgb(0 0 0 / .55) 80%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 58%, rgb(0 0 0 / .55) 80%, transparent 100%);
+  }
+  .strip-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .strip-ph {
+    display: grid; place-items: center; align-content: center; gap: 4px; height: 100%;
+    color: var(--sub); font-size: var(--step--1); text-align: center;
+    background: color-mix(in srgb, var(--ph, #cfdcc7) var(--ph-mix), var(--moss));
+  }
+  .strip-ph strong { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink); }
+  @keyframes strip-flow { to { transform: translateX(-50%); } }
+
+  /* 飼育中／飼育前の切り替え（飼育カードの上） */
+  .stage { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px; }
+  .stage label { position: relative; display: grid; place-items: center; min-height: 40px; padding: 4px 8px; border-radius: 999px; font-size: var(--step--1); font-weight: 700; cursor: pointer; text-align: center; line-height: 1.4; }
+  .stage input { position: absolute; opacity: 0; pointer-events: none; }
+  .stage label:has(input:checked) { background: var(--ink); color: var(--on-ink); }
+  .stage label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* 使い方：ピクトグラムの流れ図 */
+  .flow { list-style: none; padding: 0; display: grid; gap: 0; }
+  .flow li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 4px 16px; align-items: center; position: relative; padding-bottom: 28px; }
+  .flow li:not(:last-child)::after {
+    content: ""; position: absolute; left: 2.25rem; bottom: 6px; width: 12px; height: 12px;
+    border-right: 2.5px solid var(--lichen); border-bottom: 2.5px solid var(--lichen);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .flow svg { grid-row: span 2; width: 4.5rem; height: 4.5rem; color: var(--ink); }
+  .flow .num { font-family: var(--font-display); font-weight: 700; font-size: var(--step--1); color: var(--sub); }
+  .flow h3 { font-size: var(--step-1); line-height: 1.5; }
+  .flow p { grid-column: 2; color: var(--sub); font-size: var(--step--1); }
+  .flow .when { display: inline-block; margin-left: 4px; font-size: .75rem; font-weight: 500; color: var(--sub); }
+
+  .license { display: grid; gap: 14px; }
+  .license div { display: grid; gap: 2px; }
+  .license dt { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .license dd { color: var(--sub); font-size: var(--step--1); max-width: 40em; }
+
+  .brand, .site-nav a { white-space: nowrap; }
+  @media (max-width: 480px) {
+    .brand { font-size: var(--step-0); gap: 8px; }
+    .crest { width: 2.25rem; }
+    .site-nav { gap: 12px; }
+    .site-nav .nav-how { display: none; }
+  }
   @media (min-width: 640px) {
     .field { grid-template-columns: 8.5em 1fr; align-items: baseline; }
     .field label { padding-top: 4px; }
@@ -251,6 +314,15 @@
     .type { grid-template-columns: 15rem 1fr; }
   }
   @media (min-width: 900px) {
+    .flow { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .flow li { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: start; padding-bottom: 0; }
+    .flow svg { grid-row: auto; }
+    .flow p { grid-column: auto; }
+    .flow li:not(:last-child)::after {
+      left: auto; right: -12px; top: 2.25rem; bottom: auto;
+      border-bottom: 0; border-top: 2.5px solid var(--lichen);
+      transform: translateY(-50%) rotate(45deg);
+    }
     .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; padding-block: 48px 72px; }
     .hero-text { padding-top: 24px; }
     .card { transform: rotate(-1deg); }
@@ -264,6 +336,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .btn { transition: none; }
+    .strip-track { animation: none; }
+    .strip { overflow-x: auto; }
   }
 </style>
 
@@ -271,23 +345,27 @@
 
 <header class="site-head">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="crest" aria-hidden="true">鶴</span>鶴丸本舗</a>
+    <a class="brand" href="index.html"><span class="crest" aria-hidden="true"><img class="logo-light" src="img/logo-mark.png" alt=""><img class="logo-dark" src="img/logo-mark-dark.png" alt=""></span>となりの生き物相談室</a>
     <nav class="site-nav" aria-label="サイト内">
-      <a href="#how">使い方</a>
+      <a class="nav-how" href="#how">使い方</a>
       <a href="history.html">相談履歴</a>
     </nav>
   </div>
 </header>
+
+<div class="strip" aria-label="生き物の写真">
+  <div class="strip-track" id="strip-track"></div>
+</div>
 
 <main>
   <section class="hero">
     <div class="wrap">
       <div class="hero-text">
         <h1><span>「こんなこと</span><span>聞いていいのかな」を、</span><span>気軽に相談できる場所。</span></h1>
-        <p class="lead">爬虫類・両生類・鳥・小さな哺乳類の飼育で迷ったら、その動物に詳しいショップ、ブリーダー、飼育経験者、獣医師から相談相手を選べます。</p>
+        <p class="lead">爬虫類・両生類・鳥・小さな哺乳類の飼育で迷ったら、第一種動物取扱業に登録したショップ・ブリーダーや、獣医師に相談できます。お迎え前の準備の相談もどうぞ。</p>
         <ul class="assure">
-          <li>飼い始めの初歩的な質問で大丈夫です</li>
-          <li>イベントや遠くのお店で迎えた子も相談できます</li>
+          <li>相談相手は全員、資格・登録を運営が確認しています</li>
+          <li>これから飼う子の、お迎え前の準備も相談できます</li>
           <li>体調が心配なときは、動物病院の受診を案内します</li>
         </ul>
       </div>
@@ -297,19 +375,23 @@
           <h2 id="card-title">飼育カード</h2>
           <p>わかるところだけで大丈夫です</p>
         </div>
+        <div class="stage" role="radiogroup" aria-label="相談の時期">
+          <label><input type="radio" name="stage" value="care" checked>飼育中の相談</label>
+          <label><input type="radio" name="stage" value="pre">飼育前の相談</label>
+        </div>
         <div class="fields">
           <div class="field">
-            <label for="kind">動物の種類</label>
+            <label for="kind" id="kind-label">動物の種類</label>
             <select id="kind" name="kind" required aria-describedby="kind-error">
               <option value="">選んでください</option>
             </select>
             <p class="field-error" id="kind-error" aria-live="polite"></p>
           </div>
           <div class="field">
-            <label for="species">種名・モルフ <span class="opt">任意</span></label>
+            <label for="species" id="species-label">種名・モルフ <span class="opt">任意</span></label>
             <input type="text" id="species" name="species" autocomplete="off" placeholder="例：レオパードゲッコー（ハイイエロー）">
           </div>
-          <div class="field">
+          <div class="field" id="years-field">
             <label for="years">飼っている期間 <span class="opt">任意</span></label>
             <select id="years" name="years">
               <option value="">選んでください</option>
@@ -324,7 +406,7 @@
         </div>
         <div class="card-foot">
           <button class="btn" type="submit">この内容で相談する</button>
-          <p>相談のカテゴリと体調のチェックは、次の画面で入力します。</p>
+          <p id="card-note">次の画面で、相談のカテゴリ・写真（飼育環境と飼育個体）・体調のチェックを入力します。</p>
         </div>
       </form>
     </div>
@@ -333,38 +415,59 @@
   <section class="sec" id="how" aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">使い方</h2>
-      <ol class="steps">
-        <li><h3>動物と相談内容を書く</h3><p>動物の種類と、困っていることを入力します。</p></li>
-        <li><h3>体調をチェックする</h3><p>心配な症状があれば、動物病院の受診を案内し、獣医師を優先して表示します。</p></li>
-        <li><h3>相談相手を選ぶ</h3><p>得意な動物と分野、返信の目安を見比べて選びます。</p></li>
-        <li><h3>相談して記録する</h3><p>メッセージでやり取りし、解決したかどうかを記録します。</p></li>
+      <ol class="flow">
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 6h26l12 12v40H12z" fill="currentColor"/><path d="M19 28h24M19 36h24M19 44h14" stroke="var(--moss)" stroke-width="4" stroke-linecap="round"/></svg>
+          <span class="num">1</span><h3>相談内容を書く</h3>
+          <p>飼育中か飼育前かを選び、動物と相談したいことを入力します。</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M23 12h18l4 7H19z" fill="currentColor"/><rect x="6" y="18" width="52" height="36" rx="6" fill="currentColor"/><circle cx="32" cy="36" r="12" fill="var(--moss)"/><circle cx="32" cy="36" r="7" fill="currentColor"/></svg>
+          <span class="num">2</span><h3>写真を添える</h3>
+          <p>飼育環境と飼育個体の写真を1枚ずつ。状態を正しく伝えるために必須です。</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C12 43 4 33 4 21a14 14 0 0 1 28-5 14 14 0 0 1 28 5c0 12-8 22-28 37z" fill="currentColor"/><path d="M10 31h12l4-8 7 16 4-8h17" fill="none" stroke="var(--moss)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="num">3</span><h3>体調をチェック</h3>
+          <p>心配な様子があれば、動物病院の受診を案内します。</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="18" r="11" fill="currentColor"/><path d="M6 56c0-13 9-22 20-22s20 9 20 22z" fill="currentColor"/><circle cx="48" cy="44" r="13" fill="currentColor" stroke="var(--moss)" stroke-width="3"/><path d="M42 44l4.5 4.5L55 40" fill="none" stroke="var(--moss)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="num">4</span><h3>相談相手を選ぶ</h3>
+          <p>資格を持つショップ・ブリーダー・獣医師から選びます。</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="34" height="46" rx="4" fill="currentColor"/><path d="M13 24h20M13 32h20M13 40h12" stroke="var(--moss)" stroke-width="4" stroke-linecap="round"/><path d="M48 4l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="currentColor" stroke="var(--moss)" stroke-width="3" stroke-linejoin="round"/></svg>
+          <span class="num">5</span><h3>AIが要約して届ける</h3>
+          <p>入力した内容と写真を、AIが短くまとめて相談相手に渡します。</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="6" width="38" height="28" rx="8" fill="currentColor"/><path d="M12 32v12l12-12z" fill="currentColor"/><rect x="22" y="26" width="38" height="26" rx="8" fill="currentColor" stroke="var(--moss)" stroke-width="3"/><path d="M50 50v10l-10-10z" fill="currentColor"/><circle cx="32" cy="39" r="2.6" fill="var(--moss)"/><circle cx="41" cy="39" r="2.6" fill="var(--moss)"/><circle cx="50" cy="39" r="2.6" fill="var(--moss)"/></svg>
+          <span class="num">6</span><h3>メッセージで相談</h3>
+          <p>やり取りして、解決したかどうかを記録します。</p>
+        </li>
       </ol>
+      <p class="sec-lead" style="margin-top:0">飼育前の相談では、写真は任意です。体調チェックはありません。</p>
     </div>
   </section>
 
   <section class="sec" aria-labelledby="types-title">
     <div class="wrap">
       <h2 id="types-title">相談できる相手</h2>
-      <p class="sec-lead">相談したい内容に合わせて、4種類の相手から選べます。</p>
+      <p class="sec-lead">相談相手は全員、第一種動物取扱業の登録か獣医師免許を持っています。登録・免許は、運営が書類で確認しています。</p>
       <div class="types" id="type-list"></div>
       <div class="notes">
-        <p>獣医師以外の相談相手は、飼育についての相談だけに対応します。病気の診断や治療、薬の指示は行いません。</p>
-        <dl class="legend" aria-label="プロフィールの確認状態の見方">
-          <div class="legend-item">
-            <dt>
-              <svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="var(--scale)"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              運営確認済み
-            </dt>
-            <dd>資格や登録を、運営が書類で確認した情報です。</dd>
+        <dl class="license" aria-label="資格の説明">
+          <div>
+            <dt><svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="var(--scale)"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>第一種動物取扱業</dt>
+            <dd>動物の販売や保管などを仕事として行うために、動物愛護管理法にもとづいて都道府県などに登録が必要な資格です。ショップ・ブリーダーは、この登録をしている人だけが相談相手になれます。</dd>
           </div>
-          <div class="legend-item">
-            <dt>
-              <svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-dasharray="3 2.4"/></svg>
-              自己申告
-            </dt>
-            <dd>本人が登録した、確認前の情報です。</dd>
+          <div>
+            <dt><svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="var(--scale)"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>獣医師免許</dt>
+            <dd>動物の診療ができる国家資格です。獣医師は本名と所属する病院名で登録しています。</dd>
           </div>
         </dl>
+        <p>獣医師以外の相談相手は、飼育についての相談だけに対応します。病気の診断や治療、薬の指示は行いません。</p>
       </div>
     </div>
   </section>
@@ -372,7 +475,7 @@
   <section class="sec" aria-labelledby="animals-title">
     <div class="wrap">
       <h2 id="animals-title">対応している動物</h2>
-      <p class="sec-lead">爬虫類を中心に、さまざまなエキゾチックアニマルの相談ができます。</p>
+      <p class="sec-lead">爬虫類を中心に、さまざまなエキゾチックアニマルの相談ができます。一覧にない動物は「その他」から種類を書いて相談できます。</p>
       <dl class="animals" id="animal-list"></dl>
     </div>
   </section>
@@ -383,23 +486,31 @@
       <div class="faq">
         <details>
           <summary>初歩的なことを聞いても大丈夫ですか？</summary>
-          <p>大丈夫です。飼い始めの基本的な質問を歓迎する相談相手がたくさんいます。プロフィールで「初心者の相談」が得意な相手を探すこともできます。</p>
+          <p>大丈夫です。飼い始めの基本的な質問を歓迎する相談相手がたくさんいます。</p>
+        </details>
+        <details>
+          <summary>まだ飼っていなくても相談できますか？</summary>
+          <p>できます。「飼育前の相談」を選ぶと、ケージや器具のそろえ方、飼いやすい種の選び方など、お迎え前の準備を相談できます。</p>
         </details>
         <details>
           <summary>購入したお店以外に相談してもいいのですか？</summary>
           <p>はい。どこで迎えた動物でも相談できます。購入元に聞きづらいときや、近くに詳しい人がいないときに使ってください。</p>
         </details>
         <details>
+          <summary>どうして写真が必須なのですか？</summary>
+          <p>エキゾチックアニマルは、文章だけでは状態や飼育環境が伝わりにくいためです。飼育中の相談では、飼育環境（ケージ全体）と飼育個体（全身）の写真を1枚ずつ添えてください。</p>
+        </details>
+        <details>
           <summary>病気かもしれないときはどうすればいいですか？</summary>
-          <p>相談の途中で体調のチェックがあります。当てはまる症状があるときは動物病院の受診をおすすめし、獣医師の相談相手を優先して表示します。獣医師以外の相談相手は診断を行いません。</p>
+          <p>相談の途中で体調のチェックがあります。当てはまる様子があるときは動物病院の受診を案内し、獣医師の相談相手を優先して表示します。獣医師以外の相談相手は診断を行いません。</p>
         </details>
         <details>
-          <summary>相談相手の情報は信頼できますか？</summary>
-          <p>資格や登録を運営が確認できた情報には「運営確認済み」、確認前の情報には「自己申告」と表示しています。</p>
+          <summary>相談相手はどんな人ですか？</summary>
+          <p>第一種動物取扱業に登録しているショップ・ブリーダーと、獣医師です。登録・免許は運営が書類で確認しています。</p>
         </details>
         <details>
-          <summary>写真を送れますか？</summary>
-          <p>写真を添えて相談できます。ケージ全体や、気になる部分の写真があると相談がスムーズです。</p>
+          <summary>AIは何をしているのですか？</summary>
+          <p>入力した内容と写真を、相談相手が読みやすいように短くまとめて届けます。回答するのはAIではなく、相談相手本人です。</p>
         </details>
       </div>
     </div>
@@ -416,44 +527,73 @@
 
 <footer class="site-foot">
   <div class="wrap">
-    <p><strong>鶴丸本舗</strong>　エキゾチックアニマル飼育者のための相談サービス</p>
-    <p>獣医師以外の相談相手は、病気の診断・治療を行いません。体調が心配なときは、動物病院を受診してください。</p>
-    <p>本サイトはプロトタイプです。表示されている人物・店舗・病院・内容はすべて架空です。</p>
+    <p><strong>となりの生き物相談室</strong>　エキゾチックアニマル飼育者のための相談サービス</p>
+    <p>相談相手は全員、第一種動物取扱業の登録または獣医師免許を持っています。獣医師以外の相談相手は、病気の診断・治療を行いません。</p>
+    <p>本サイトはプロトタイプです。表示されている人物・店舗・病院・登録番号・内容はすべて架空です。</p>
   </div>
 </footer>
 
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 <script>
-  const SCOPES = { shop: "飼育相談のみ", breeder: "飼育相談のみ", keeper: "飼育相談のみ", vet: "体調の相談と受診の目安" };
+  const SCOPES = { shop: "飼育相談のみ", breeder: "飼育相談のみ", vet: "体調の相談と受診の目安" };
+
+  // 写真の帯。写真が届くまでは仮の枠を出す。途切れず流すため2周分並べる
+  const PLACEHOLDERS = [
+    ["ヒョウモントカゲモドキ", "#d9cfa8"], ["ボールパイソン", "#c9d6bd"], ["セキセイインコ", "#cfe0d6"],
+    ["ヨツユビハリネズミ", "#e0d3c0"], ["ツノガエル", "#c4d4b4"], ["ヘルマンリクガメ", "#d6d9b8"],
+  ];
+  const stripItems = (PHOTOS.length
+    ? PHOTOS.map(ph => `<figure class="strip-item"><img src="${esc(ph.src)}" alt="${esc(ph.alt || "")}" loading="lazy"></figure>`)
+    : PLACEHOLDERS.map(([name, color]) => `<figure class="strip-item"><div class="strip-ph" style="--ph:${color}"><strong>${esc(name)}</strong>写真が入ります</div></figure>`)
+  ).join("");
+  document.getElementById("strip-track").innerHTML = stripItems + stripItems.replace(/<figure /g, '<figure aria-hidden="true" ');
 
   document.getElementById("type-list").innerHTML = Object.entries(EXPERT_TYPES).map(([id, t]) => `
     <div class="type${id === "vet" ? " is-vet" : ""}">
       <div>
         <h3>${esc(t.name)}</h3>
         <p class="desc">${esc(t.desc)}</p>
+        <p class="scope">資格：${esc(t.license)}</p>
         <p class="scope">${SCOPES[id]}</p>
       </div>
       <ul>${t.can.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
     </div>`).join("");
 
   document.getElementById("animal-list").innerHTML = ANIMAL_GROUPS.map(g => `
-    <div><dt>${esc(g.name)}</dt><dd>${g.kinds.map(k => esc(k.name)).join("、")}</dd></div>`).join("");
+    <div><dt>${esc(g.name)}</dt><dd>${g.kinds.filter(k => !k.other).map(k => esc(k.name)).join("、")}、その他</dd></div>`).join("");
 
   const form = document.getElementById("card");
   const kind = document.getElementById("kind");
   const kindError = document.getElementById("kind-error");
 
   kind.insertAdjacentHTML("beforeend", ANIMAL_GROUPS.map(g =>
-    `<optgroup label="${esc(g.name)}">${g.kinds.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</optgroup>`
+    `<optgroup label="${esc(g.name)}">${g.kinds.map(k => `<option value="${k.id}">${esc(k.other ? `その他の${g.name}` : k.name)}</option>`).join("")}</optgroup>`
   ).join(""));
+
+  function stageNow() { return form.elements.stage.value; }
+  function renderStage() {
+    const pre = stageNow() === "pre";
+    document.getElementById("years-field").hidden = pre;
+    document.getElementById("kind-label").textContent = pre ? "迎えたい動物" : "動物の種類";
+    document.getElementById("species-label").innerHTML = (pre ? "迎えたい種名" : "種名・モルフ") + ` <span class="opt">任意</span>`;
+    form.elements.detail.placeholder = pre
+      ? "例：レオパードゲッコーを迎える予定です。ケージと保温器具は何をそろえればいいですか？"
+      : "例：迎えて2週間。脱皮の皮が指に残っています。湿度は50%くらいです。";
+    document.getElementById("card-note").textContent = pre
+      ? "次の画面で、相談のカテゴリと、用意している環境の写真（あれば）を入力します。"
+      : "次の画面で、相談のカテゴリ・写真（飼育環境と飼育個体）・体調のチェックを入力します。";
+  }
+  form.addEventListener("change", e => { if (e.target.name === "stage") renderStage(); });
 
   // 前回の書きかけがあれば戻す
   const saved = getDraft();
   if (saved) {
+    if (saved.stage) form.elements.stage.value = saved.stage;
     if (saved.animalKind) kind.value = saved.animalKind;
     for (const id of ["species", "years", "detail"]) if (saved[id]) form.elements[id].value = saved[id];
   }
+  renderStage();
 
   function clearKindError() {
     kind.removeAttribute("aria-invalid");
@@ -470,10 +610,12 @@
       return;
     }
     const found = findKind(kind.value);
+    const pre = stageNow() === "pre";
     setDraft({
-      animalGroup: found.group.id, animalKind: kind.value,
-      species: form.elements.species.value.trim(), years: form.elements.years.value,
-      topics: [], detail: form.elements.detail.value.trim(), photo: false, urgent: [],
+      stage: stageNow(),
+      animalGroup: found.group.id, animalKind: kind.value, kindOther: "",
+      species: form.elements.species.value.trim(), years: pre ? "" : form.elements.years.value,
+      topics: [], detail: form.elements.detail.value.trim(), photos: { env: false, animal: false }, urgent: [],
     });
     location.href = "consult.html";
   });
